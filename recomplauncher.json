@@ -3,31 +3,33 @@
   "format": 1,
   "name": "FFTARecomp",
   "repo": "Jorge262007/FFTARecomp",
-  "game": {
-    "kind": "iso",
-    "label": "Your Final Fantasy Tactics Advance ROM (.gba). This version supports the European release."
-  },
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Final Fantasy Tactics Advance ROM (.gba). This version supports the European release.",
+      "formats": [{ "type": "file", "extensions": ["gba"] }]
+    }
+  ],
   "start": {
     "program": ["payload/FFTARecomp.exe", "payload/FFTARecomp"],
-    "args": ["--game", "{game}"]
+    "args": ["--game={input:game}"]
   },
   "prepare": {
     "program": ["payload/FFTARecomp.exe", "payload/FFTARecomp"],
-    "args": ["--prepare", "--game", "{game}"],
-    "label": "Translating the game for your PC",
-    "timeout": 900
+    "args": ["--prepare", "--game={input:game}"],
+    "label": "Translating the game for your PC"
   },
   "config": [
     {
       "id": "main",
       "format": "ini",
-      "file": [{ "path": "{config}/FFTARecomp/av.cfg" }]
+      "file": [{ "path": "{data}/av.cfg" }]
     }
   ],
-  "saves": ["{local}/FFTARecomp/ffta.sav", "{local}/FFTARecomp/Saves"],
+  "saves": ["{data}/ffta.sav", "{data}/Saves"],
   "folders": {
-    "saves": [{ "path": "{local}/FFTARecomp" }],
-    "logs": [{ "path": "{install}/payload" }]
+    "saves": [{ "path": "{data}" }],
+    "logs": [{ "path": "{data}/logs" }]
   },
   "settings": [
     {
