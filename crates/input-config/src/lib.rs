@@ -925,6 +925,10 @@ pub fn default_path() -> Option<PathBuf> {
 /// `<config dir>/gba-recomp`, the per-user config/state directory,
 /// resolved per-platform without pulling in a dependency.
 pub fn config_root() -> Option<PathBuf> {
+    // RecompLauncher keeps everything the game makes in its own data folder.
+    if let Some(data) = std::env::var_os("RECOMPLAUNCHER_DATA").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(data));
+    }
     let base = if cfg!(target_os = "macos") {
         PathBuf::from(std::env::var_os("HOME")?).join("Library/Application Support")
     } else if cfg!(windows) {

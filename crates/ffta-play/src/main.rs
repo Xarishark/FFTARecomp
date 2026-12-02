@@ -46,13 +46,13 @@ fn report(line: &str) {
 }
 
 /// Runs the one-time translation without a window and exits with recomp's own exit code.
-fn prepare(mut command: Command, exe_dir: &PathBuf) {
-    let log = fs::File::create(exe_dir.join("prepare.log")).map(Stdio::from).unwrap_or_else(|_| Stdio::null());
+fn prepare(mut command: Command, log_dir: &PathBuf) {
+    let log = fs::File::create(log_dir.join("prepare.log")).map(Stdio::from).unwrap_or_else(|_| Stdio::null());
     command.stdout(Stdio::piped()).stderr(log);
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(e) => {
-            fail(exe_dir, &format!("No se pudo lanzar recomp: {e}"));
+            fail(log_dir, &format!("No se pudo lanzar recomp: {e}"));
             std::process::exit(1);
         }
     };
@@ -71,6 +71,10 @@ fn main() {
     let exe_dir = env::current_exe().unwrap().parent().unwrap().to_path_buf();
     let recomp = exe_dir.join(if cfg!(windows){"recomp.exe"}else{"recomp"});
     let toolchain = exe_dir.join("toolchain").join("bin");
+    // RecompLauncher passes one folder for everything the game makes: saves, logs and caches.
+    let launcher_data = env::var_os("RECOMPLAUNCHER_DATA").filter(|d| !d.is_empty()).map(PathBuf::from);
+    let log_dir = launcher_data.as_ref().map(|d| d.join("logs")).unwrap_or_else(|| exe_dir.clone());
+    let _ = fs::create_dir_all(&log_dir);
 
     let data_dir = dirs::data_local_dir().unwrap_or_else(||PathBuf::from(".")).join("FFTARecomp");
     let local = data_dir.join("ffta.gba");
@@ -80,8 +84,8 @@ fn main() {
         None => local,
     };
 
-    if !recomp.exists() { return fail(&exe_dir, &format!("Falta {}", recomp.display())); }
-    if !rom.exists()    { return fail(&exe_dir, &format!("Falta la ROM: {}", rom.display())); }
+    if !recomp.exists() { return fail(&log_dir, &format!("Falta {}", recomp.display())); }
+    if !rom.exists()    { return fail(&log_dir, &format!("Falta la ROM: {}", rom.display())); }
 
     let mut command=Command::new(&recomp);
     command.arg("play");
@@ -92,9 +96,12 @@ fn main() {
     command.env("FFTA_FRAME_PACING", env::var_os("FFTA_FRAME_PACING").unwrap_or_else(|| "clock".into()));
     let old=env::var_os("PATH").unwrap_or_default();let mut paths=vec![toolchain];
     paths.extend(env::split_paths(&old));if let Ok(path)=env::join_paths(paths){command.env("PATH",path);}
-    if options.game.is_some() { keep_save_with_game_data(&mut command, &data_dir); }
+    if let Some(data) = &launcher_data {
+        keep_save_with_game_data(&mut command, data);
+        if env::var_os("FFTA_SAVES_DIR").is_none() { command.env("FFTA_SAVES_DIR", data.join("Saves")); }
+    } else if options.game.is_some() { keep_save_with_game_data(&mut command, &data_dir); }
     #[cfg(windows)] command.creation_flags(0x0800_0000);
-    if options.prepare { return prepare(command, &exe_dir); }
+    if options.prepare { return prepare(command, &log_dir); }
     let r=command.output();
 
     #[cfg(target_os = "linux")]
@@ -105,13 +112,13 @@ fn main() {
             String::from_utf8_lossy(&output.stderr),
             String::from_utf8_lossy(&output.stdout),
         );
-        let _ = fs::write(exe_dir.join("play.log"), log);
+        let _ = fs::write(log_dir.join("play.log"), log);
     }
 
     match r {
-        Err(e) => fail(&exe_dir, &format!("No se pudo lanzar recomp.exe: {e}")),
+        Err(e) => fail(&log_dir, &format!("No se pudo lanzar recomp.exe: {e}")),
         Ok(o) if !o.status.success() => fail(
-            &exe_dir,
+            &log_dir,
             &format!(
                 "recomp.exe termino con {}\n--- stderr ---\n{}\n--- stdout ---\n{}",
                 o.status,

@@ -1126,9 +1126,13 @@ fn ensure_native(
     gamedb: Option<&gamedb::GameDb>,
 ) -> Result<(NativeLibrary, BlockTable), String> {
     let sha = rom_sha256(rom);
-    let base = dirs::cache_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("FFTARecomp");
+    // RecompLauncher keeps caches under its data folder, in `cache`.
+    let base = match std::env::var_os("RECOMPLAUNCHER_DATA").filter(|d| !d.is_empty()) {
+        Some(data) => std::path::PathBuf::from(data).join("cache"),
+        None => dirs::cache_dir()
+            .unwrap_or_else(std::env::temp_dir)
+            .join("FFTARecomp"),
+    };
     let dir = base.join(format!("t{TRANSLATION_REV}"));
     // Sweep superseded revision directories — they can only hold stale
     // translations no current binary will ever load.

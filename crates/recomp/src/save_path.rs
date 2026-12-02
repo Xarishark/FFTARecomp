@@ -2,6 +2,9 @@
 use std::path::{Path, PathBuf};
 
 fn preference() -> Option<PathBuf> {
+    if let Some(data) = std::env::var_os("RECOMPLAUNCHER_DATA").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(data).join("shared-save-path.txt"));
+    }
     dirs::data_local_dir().map(|p| p.join("FFTARecomp").join("shared-save-path.txt"))
 }
 
