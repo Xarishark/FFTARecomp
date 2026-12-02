@@ -1200,7 +1200,6 @@ fn ensure_native(
         format!("-{tag}{:08x}", d as u32 ^ (d >> 32) as u32)
     };
     let lib_path = dir.join(format!("{sha}{suffix}{lsuffix}.{LIB_EXT}"));
-    let lib_str = lib_path.to_str().ok_or("non-UTF8 cache path")?;
     if !lib_path.is_file() {
         // Superseded translations of this image (older label sets) can
         // never be loaded again — sweep them before building anew.
@@ -1244,13 +1243,17 @@ fn ensure_native(
                 &file_source
             }
         };
+        // Build under another name and rename it when done, so a build that was cut
+        // short (a cancelled setup step) is never loaded; the sweep above removes it.
+        let partial = lib_path.with_extension(format!("partial.{LIB_EXT}"));
+        let partial_str = partial.to_str().ok_or("non-UTF8 cache path")?;
         build_dylib(
             rom_path,
             true,
             bios,
             label_source,
             from_gamedb.is_some(),
-            lib_str,
+            partial_str,
             &mut |pct, msg| {
                 if status {
                     status_line(&format!("building {pct} {msg}"));
@@ -1259,6 +1262,7 @@ fn ensure_native(
                 }
             },
         )?;
+        std::fs::rename(&partial, &lib_path).map_err(|e| format!("{}: {e}", lib_path.display()))?;
         if !status {
             eprintln!();
         }
