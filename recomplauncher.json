@@ -12,7 +12,8 @@
   ],
   "start": {
     "program": ["payload/FFTARecomp.exe", "payload/FFTARecomp"],
-    "args": ["--game={input:game}"]
+    "args": ["--game={input:game}"],
+    "opens": "game"
   },
   "prepare": {
     "program": ["payload/FFTARecomp.exe", "payload/FFTARecomp"],
